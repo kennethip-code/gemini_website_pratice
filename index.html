@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>偉大航道之旅 | 大海賊時代</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&family=Oswald:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Noto Sans TC', 'sans-serif'],
+                        oswald: ['Oswald', 'sans-serif'],
+                    },
+                    colors: {
+                        obsidian: '#050505',
+                        crimson: '#D92525',
+                        gold: '#F2C94C',
+                        glass: 'rgba(255, 255, 255, 0.03)',
+                        glassBorder: 'rgba(255, 255, 255, 0.08)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Iconify -->
+    <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+
+    <!-- GSAP & Anime.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+
+    <style>
+        :root {
+            --cursor-size: 20px;
+        }
+
+        body {
+            background-color: #050505;
+            color: #ffffff;
+            overflow-x: hidden;
+            cursor: none;
+        }
+
+        /* 全域雜訊紋理 (Global Noise) */
+        .noise-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.04;
+            background: url('data:image/svg+xml;utf8,%3Csvg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"%3E%3Cfilter id="noiseFilter"%3E%3CfeTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/%3E%3C/filter%3E%3Crect width="100%25" height="100%25" filter="url(%23noiseFilter)"/%3E%3C/svg%3E');
+        }
+
+        /* 自訂滑鼠游標 */
+        .custom-cursor {
+            position: fixed;
+            top: 0; left: 0;
+            width: var(--cursor-size);
+            height: var(--cursor-size);
+            background: #fff;
+            border-radius: 50%;
+            pointer-events: none;
+            mix-blend-mode: difference;
+            z-index: 10000;
+            transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s;
+        }
+
+        /* 手電筒光暈效果 */
+        .flashlight {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            pointer-events: none;
+            z-index: 0;
+            background: radial-gradient(circle 600px at var(--x, 50vw) var(--y, 50vh), rgba(255, 255, 255, 0.06), transparent 80%);
+        }
+
+        /* 進階毛玻璃質感 */
+        .glass-panel {
+            background: var(--glass);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glassBorder);
+            border-radius: 24px;
+        }
+
+        /* 垂直文字剪裁滑動 */
+        .clip-text-container {
+            overflow: hidden;
+            display: inline-block;
+            vertical-align: top;
+        }
+        .clip-text {
+            display: inline-block;
+            transform: translateY(110%);
+        }
+
+        /* 無限跑馬燈 */
+        .marquee-container {
+            display: flex;
+            white-space: nowrap;
+            overflow: hidden;
+            position: relative;
+        }
+        .marquee-content {
+            display: flex;
+            animation: marquee 20s linear infinite;
+        }
+        @keyframes marquee {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        /* 聲納脈衝按鈕 */
+        .sonar-btn {
+            position: relative;
+            z-index: 1;
+        }
+        .sonar-btn::before, .sonar-btn::after {
+            content: '';
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%; height: 100%;
+            border-radius: 9999px;
+            border: 1px solid #D92525;
+            z-index: -1;
+            animation: sonar 2s infinite ease-out;
+        }
+        .sonar-btn::after {
+            animation-delay: 1s;
+        }
+        @keyframes sonar {
+            0% { width: 100%; height: 100%; opacity: 1; }
+            100% { width: 150%; height: 150%; opacity: 0; }
+        }
+
+        /* 垂直參考線 */
+        .guide-line {
+            position: absolute;
+            top: 0; bottom: 0;
+            width: 1px;
+            background: linear-gradient(to bottom, transparent, rgba(255,255,255,0.05), transparent);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #050505; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+    </style>
+</head>
+<body class="antialiased selection:bg-crimson selection:text-white">
+
+    <!-- 氛圍特效 -->
+    <div class="noise-overlay"></div>
+    <div class="custom-cursor" id="cursor"></div>
+    <div class="flashlight" id="flashlight"></div>
+
+    <!-- 全站垂直參考線 -->
+    <div class="guide-line left-1/4 hidden lg:block"></div>
+    <div class="guide-line left-2/4 hidden lg:block"></div>
+    <div class="guide-line left-3/4 hidden lg:block"></div>
+
+    <!-- 導覽列 -->
+    <nav class="fixed w-full top-0 z-50 px-6 py-4 mix-blend-difference">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="text-2xl font-black tracking-widest text-white">
+                偉大航道<span class="text-crimson">.</span>
+            </div>
+            <div class="hidden md:flex gap-8 text-sm font-medium tracking-widest text-gray-300">
+                <a href="#about" class="hover:text-white transition-colors cursor-hover">序章</a>
+                <a href="#crews" class="hover:text-white transition-colors cursor-hover">海賊船</a>
+                <a href="#legacy" class="hover:text-white transition-colors cursor-hover">傳奇</a>
+            </div>
+            <button class="glass-panel px-6 py-2 text-sm tracking-widest hover:bg-white/10 transition-all cursor-hover font-bold">
+                選單
+            </button>
+        </div>
+    </nav>
+
+    <!-- 主視覺區 (Hero Section) -->
+    <header class="relative w-full h-screen flex items-center justify-center overflow-hidden">
+        <!-- 電影感背景 -->
+        <div class="absolute inset-0 z-0">
+            <img src="https://images.unsplash.com/photo-1518355268482-1678125139fb?q=80&w=2000&auto=format&fit=crop" 
+                 alt="暴風雨的海面" class="w-full h-full object-cover opacity-30 scale-105" id="hero-bg">
+            <div class="absolute inset-0 bg-gradient-to-t from-obsidian via-transparent to-obsidian"></div>
+        </div>
+
+        <div class="relative z-10 text-center px-4 max-w-5xl mx-auto flex flex-col items-center">
+            <div class="text-xs md:text-sm font-bold text-crimson tracking-[0.5em] mb-6 flex items-center gap-4 reveal-fade">
+                <span class="w-12 h-[1px] bg-crimson"></span>
+                THE GREAT PIRATE ERA
+                <span class="w-12 h-[1px] bg-crimson"></span>
+            </div>
+
+            <h1 class="text-5xl md:text-7xl lg:text-9xl font-black leading-tight mb-6 tracking-wider">
+                <div class="clip-text-container"><span class="clip-text hero-title">財富。</span></div>
+                <div class="clip-text-container"><span class="clip-text hero-title text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-500">名聲。</span></div>
+                <br />
+                <div class="clip-text-container mt-2 md:mt-4"><span class="clip-text hero-title text-crimson">力量。</span></div>
+            </h1>
+
+            <p class="text-gray-400 max-w-xl mx-auto text-sm md:text-base leading-relaxed mb-12 reveal-fade font-light">
+                「想要我的財寶嗎？想要的話可以全部給你。去找吧！我把所有財寶都放在那裡了！」<br>
+                擁有財富、名聲、勢力，擁有整個世界的海賊王——哥爾·D·羅傑。他的遺言將無數人驅趕到大海上，世界迎接「大海賊時代」。
+            </p>
+
+            <a href="#voyage" class="sonar-btn bg-crimson text-white px-10 py-4 rounded-full tracking-widest text-sm font-bold flex items-center gap-3 cursor-hover reveal-fade">
+                立即啟航
+                <iconify-icon icon="lucide:anchor"></iconify-icon>
+            </a>
+        </div>
+
+        <!-- 滾動提示 -->
+        <div class="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 reveal-fade">
+            <span class="text-[10px] uppercase tracking-widest text-gray-500 font-bold">向下滾動探索</span>
+            <div class="w-[1px] h-12 bg-white/20 overflow-hidden">
+                <div class="w-full h-1/2 bg-white scroll-line"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 無限跑馬燈 -->
+    <div class="py-6 border-y border-white/10 bg-black/50 backdrop-blur-md relative z-20">
+        <div class="marquee-container text-4xl md:text-6xl font-black text-transparent bg-clip-text font-oswald tracking-wider" style="-webkit-text-stroke: 1px rgba(255,255,255,0.1);">
+            <div class="marquee-content gap-8 px-4 items-center">
+                <span>草帽海賊團</span> <iconify-icon icon="lucide:crosshair" class="text-crimson text-3xl"></iconify-icon>
+                <span>ONE PIECE 是真實存在的</span> <iconify-icon icon="lucide:skull" class="text-crimson text-3xl"></iconify-icon>
+                <span>偉大航道</span> <iconify-icon icon="lucide:compass" class="text-crimson text-3xl"></iconify-icon>
+                <span>新世界</span> <iconify-icon icon="lucide:waves" class="text-crimson text-3xl"></iconify-icon>
+                <!-- 複製以實現無縫滾動 -->
+                <span>草帽海賊團</span> <iconify-icon icon="lucide:crosshair" class="text-crimson text-3xl"></iconify-icon>
+                <span>ONE PIECE 是真實存在的</span> <iconify-icon icon="lucide:skull" class="text-crimson text-3xl"></iconify-icon>
+                <span>偉大航道</span> <iconify-icon icon="lucide:compass" class="text-crimson text-3xl"></iconify-icon>
+                <span>新世界</span> <iconify-icon icon="lucide:waves" class="text-crimson text-3xl"></iconify-icon>
+            </div>
+        </div>
+    </div>
+
+    <!-- 核心價值觀 (毛玻璃區塊) -->
+    <section id="about" class="py-32 relative z-10 px-6 max-w-7xl mx-auto">
+        <div class="text-center mb-24 section-header">
+            <h2 class="text-3xl md:text-5xl font-bold mb-4 tracking-wider">海賊的<span class="text-crimson">信條</span></h2>
+            <p class="text-gray-400 font-light max-w-2xl mx-auto">在這個充滿未知與危險的偉大航道上，只有具備這三項特質的人，才能到達最終之島「拉夫德爾」。</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <!-- 卡片 1 -->
+            <div class="glass-panel p-8 relative overflow-hidden group cursor-hover value-card">
+                <div class="absolute -right-6 -top-6 text-9xl font-oswald font-black text-white/[0.03] group-hover:text-white/[0.08] transition-colors pointer-events-none">01</div>
+                <div class="w-14 h-14 rounded-full bg-crimson/20 flex items-center justify-center text-crimson mb-8">
+                    <iconify-icon icon="lucide:bird" class="text-2xl"></iconify-icon>
+                </div>
+                <h3 class="text-2xl font-bold mb-2 tracking-wide">自由與冒險</h3>
+                <h4 class="text-xs font-oswald text-crimson mb-4 tracking-widest uppercase">Freedom</h4>
+                <p class="text-gray-400 text-sm leading-relaxed font-light">
+                    「在這片大海上，最自由的人就是海賊王！」打破世界政府的規則，不被世俗束縛，揚帆駛向未知的海域，享受最純粹的冒險。
+                </p>
+                <div class="absolute bottom-0 left-0 w-full h-1 bg-gradient-to-r from-crimson to-transparent transform scale-x-0 origin-left group-hover:scale-x-100 transition-transform duration-500"></div>
+            </div>
+
+            <!-- 卡片 2 -->
+            <div class="glass-panel p-8 relative overflow-hidden group cursor-hover value-card mt-0 md:mt-12">
+                <div class="absolute -right-6 -top-6 text-9xl font-oswald font-black text-white/[0.03] group-hover:text-white/[0.08] transition-colors pointer-events-none">02</div>
+                <div class="w-14 h-14 rounded-full bg-gold/20 flex items-center justify-center text-gold mb-8">
+                    <iconify-icon icon="lucide:link-2" class="text-2xl"></iconify-icon>
+                </div>
+                <h3 class="text-2xl font-bold mb-2 tracking-wide">堅不可摧的羈絆</h3>
+                <h4 class="text-xs font-oswald text-gold mb-4 tracking-widest uppercase">Nakama</h4>
+                <p class="text-gray-400 text-sm leading-relaxed font-light">
+                    「如果你們誰敢動我的夥伴，我絕不放過他！」不論種族、過去或立場，只要上了同一艘船，就是願意為彼此付出生命的夥伴。
+                </p>
+                <div class="absolute bottom-0 left-0 w-full h-1 bg-gradient-to-r from-gold to-transparent transform scale-x-0 origin-left group-hover:scale-x-100 transition-transform duration-500"></div>
+            </div>
+
+            <!-- 卡片 3 -->
+            <div class="glass-panel p-8 relative overflow-hidden group cursor-hover value-card mt-0 md:mt-24">
+                <div class="absolute -right-6 -top-6 text-9xl font-oswald font-black text-white/[0.03] group-hover:text-white/[0.08] transition-colors pointer-events-none">03</div>
+                <div class="w-14 h-14 rounded-full bg-blue-500/20 flex items-center justify-center text-blue-500 mb-8">
+                    <iconify-icon icon="lucide:map" class="text-2xl"></iconify-icon>
+                </div>
+                <h3 class="text-2xl font-bold mb-2 tracking-wide">夢想與宿命</h3>
+                <h4 class="text-xs font-oswald text-blue-500 mb-4 tracking-widest uppercase">Destiny</h4>
+                <p class="text-gray-400 text-sm leading-relaxed font-light">
+                    「人的夢想，是不會結束的！」尋找 ALL BLUE、繪製世界地圖、成為第一劍豪... 承載著 D 的意志，即使面對死亡也絕不妥協。
+                </p>
+                <div class="absolute bottom-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 to-transparent transform scale-x-0 origin-left group-hover:scale-x-100 transition-transform duration-500"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 視覺震撼區 (視差與切片) -->
+    <section id="crews" class="relative py-32 w-full overflow-hidden">
+        <div class="absolute inset-0 z-0 flex">
+            <!-- 4 欄位錯位切片效果 -->
+            <div class="w-1/4 h-full bg-[url('https://images.unsplash.com/photo-1501430654243-c934cec2e1c0?q=80&w=1000')] bg-cover bg-center parallax-col" data-speed="0.8"></div>
+            <div class="w-1/4 h-full bg-[url('https://images.unsplash.com/photo-1533221376822-45e0fb1c8dfb?q=80&w=1000')] bg-cover bg-center parallax-col" data-speed="1.2"></div>
+            <div class="w-1/4 h-full bg-[url('https://images.unsplash.com/photo-1524661135-423995f22d0b?q=80&w=1000')] bg-cover bg-center parallax-col" data-speed="0.9"></div>
+            <div class="w-1/4 h-full bg-[url('https://images.unsplash.com/photo-1600314488880-9289dd44d567?q=80&w=1000')] bg-cover bg-center parallax-col" data-speed="1.1"></div>
+            <div class="absolute inset-0 bg-obsidian/80 backdrop-blur-[2px]"></div>
+        </div>
+
+        <div class="relative z-10 max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-12">
+            <div class="w-full md:w-1/2">
+                <div class="clip-text-container mb-2">
+                    <span class="clip-text block text-6xl md:text-8xl font-black text-white parallax-text tracking-widest">
+                        千陽號。
+                    </span>
+                </div>
+                <div class="clip-text-container mb-6 block">
+                    <span class="clip-text block text-2xl md:text-3xl font-oswald font-black uppercase text-crimson parallax-text tracking-[0.2em]">
+                        Thousand Sunny
+                    </span>
+                </div>
+                <p class="text-gray-300 text-lg font-light leading-relaxed mb-8 max-w-md">
+                    超越極限的夢想之船。由寶樹亞當打造，承載著草帽海賊團的意志，它將穿越紅土大陸，駛向世界的盡頭。
+                </p>
+                <button class="glass-panel px-8 py-3 rounded-full hover:bg-white/10 transition-all tracking-widest text-sm font-bold flex items-center gap-3 cursor-hover">
+                    探索船隻內部 <iconify-icon icon="lucide:arrow-right"></iconify-icon>
+                </button>
+            </div>
+            
+            <div class="w-full md:w-1/2 grid grid-cols-2 gap-4">
+                <div class="glass-panel aspect-square rounded-3xl p-6 flex flex-col justify-end group overflow-hidden relative cursor-hover">
+                    <img src="https://images.unsplash.com/photo-1605806616949-1e87b487cb2a?q=80&w=800" class="absolute inset-0 w-full h-full object-cover opacity-40 group-hover:opacity-60 group-hover:scale-110 transition-all duration-700" alt="海賊旗">
+                    <div class="relative z-10">
+                        <div class="text-4xl font-oswald font-bold">10+</div>
+                        <div class="text-xs text-gray-300 tracking-widest mt-1 font-bold">名核心船員</div>
+                    </div>
+                </div>
+                <div class="glass-panel aspect-square rounded-3xl p-6 flex flex-col justify-end group overflow-hidden relative mt-8 cursor-hover">
+                    <div class="absolute inset-0 bg-gradient-to-br from-crimson/30 to-obsidian opacity-80 group-hover:opacity-100 transition-opacity"></div>
+                    <div class="relative z-10">
+                        <div class="text-4xl font-oswald font-bold text-crimson">30億+</div>
+                        <div class="text-xs text-gray-300 tracking-widest mt-1 font-bold">懸賞金 (貝里)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 合作夥伴區 -->
+    <section class="py-24 border-t border-white/10 relative z-10">
+        <div class="max-w-7xl mx-auto px-6 text-center">
+            <h3 class="text-sm tracking-[0.3em] text-gray-500 font-bold mb-12">全球播映與合作夥伴</h3>
+            <div class="flex flex-wrap justify-center items-center gap-12 md:gap-24 opacity-50 grayscale hover:grayscale-0 transition-all duration-500">
+                <iconify-icon icon="simple-icons:netflix" class="text-4xl hover:text-[#E50914] transition-colors cursor-hover"></iconify-icon>
+                <iconify-icon icon="simple-icons:crunchyroll" class="text-4xl hover:text-[#F47521] transition-colors cursor-hover"></iconify-icon>
+                <iconify-icon icon="simple-icons:bandainamco" class="text-4xl hover:text-[#FF0000] transition-colors cursor-hover"></iconify-icon>
+                <iconify-icon icon="simple-icons:sony" class="text-4xl hover:text-white transition-colors cursor-hover"></iconify-icon>
+                <iconify-icon icon="simple-icons:hulu" class="text-4xl hover:text-[#1CE783] transition-colors cursor-hover"></iconify-icon>
+            </div>
+        </div>
+    </section>
+
+    <!-- 頁尾 -->
+    <footer class="relative bg-[#020202] py-12 border-t border-white/10 z-10 overflow-hidden">
+        <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-6">
+            <div class="text-xl font-black tracking-widest text-white flex items-center gap-2">
+                <iconify-icon icon="lucide:anchor" class="text-crimson"></iconify-icon>
+                偉大航道<span class="text-crimson">.</span>
+            </div>
+            <div class="text-gray-500 text-xs font-light text-center md:text-left">
+                © 2026 Eiichiro Oda / Shueisha, Toei Animation. All Rights Reserved.<br>
+                Concept Landing Page. (概念設計展示)
+            </div>
+            <div class="flex gap-4">
+                <a href="#" class="w-10 h-10 rounded-full glass-panel flex items-center justify-center hover:bg-white/10 transition-colors cursor-hover">
+                    <iconify-icon icon="lucide:twitter" class="text-sm"></iconify-icon>
+                </a>
+                <a href="#" class="w-10 h-10 rounded-full glass-panel flex items-center justify-center hover:bg-white/10 transition-colors cursor-hover">
+                    <iconify-icon icon="lucide:youtube" class="text-sm"></iconify-icon>
+                </a>
+                <a href="#" class="w-10 h-10 rounded-full glass-panel flex items-center justify-center hover:bg-white/10 transition-colors cursor-hover">
+                    <iconify-icon icon="lucide:instagram" class="text-sm"></iconify-icon>
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- GSAP 與互動腳本 -->
+    <script>
+        gsap.registerPlugin(ScrollTrigger);
+
+        // 1. 自訂游標與手電筒光暈追蹤
+        const cursor = document.getElementById('cursor');
+        const flashlight = document.getElementById('flashlight');
+        
+        let mouseX = window.innerWidth / 2;
+        let mouseY = window.innerHeight / 2;
+
+        window.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            
+            // 透過 CSS 變數更新手電筒位置
+            flashlight.style.setProperty('--x', `${mouseX}px`);
+            flashlight.style.setProperty('--y', `${mouseY}px`);
+        });
+
+        // 使用 GSAP ticker 讓游標平滑跟隨
+        let cursorX = mouseX;
+        let cursorY = mouseY;
+        
+        gsap.ticker.add(() => {
+            cursorX += (mouseX - cursorX) * 0.15;
+            cursorY += (mouseY - cursorY) * 0.15;
+            cursor.style.left = `${cursorX}px`;
+            cursor.style.top = `${cursorY}px`;
+        });
+
+        // 懸停元素時的游標放大效果
+        const hoverables = document.querySelectorAll('.cursor-hover, a, button');
+        hoverables.forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                cursor.style.setProperty('--cursor-size', '60px');
+                cursor.style.background = 'rgba(255,255,255,0.2)';
+                cursor.style.backdropFilter = 'blur(4px)';
+            });
+            el.addEventListener('mouseleave', () => {
+                cursor.style.setProperty('--cursor-size', '20px');
+                cursor.style.background = '#fff';
+                cursor.style.backdropFilter = 'none';
+            });
+        });
+
+        // 2. 主視覺進場動畫 (Hero Section)
+        const tl = gsap.timeline();
+        
+        // 垂直文字浮現
+        tl.to('.hero-title', {
+            y: 0,
+            duration: 1.2,
+            stagger: 0.2,
+            ease: "power4.out",
+            delay: 0.5
+        });
+
+        // 淡入其他元素
+        tl.fromTo('.reveal-fade', 
+            { opacity: 0, y: 20 },
+            { opacity: 1, y: 0, duration: 1, stagger: 0.2, ease: "power2.out" },
+            "-=0.8"
+        );
+
+        // 背景緩慢縮放動畫
+        gsap.to('#hero-bg', {
+            scale: 1,
+            duration: 10,
+            ease: "none",
+            repeat: -1,
+            yoyo: true
+        });
+
+        // 滾動提示線條動畫
+        gsap.to('.scroll-line', {
+            y: "100%",
+            duration: 1.5,
+            repeat: -1,
+            ease: "power2.inOut"
+        });
+
+        // 3. 滾動觸發動畫 (ScrollTrigger)
+        
+        // 核心價值觀卡片
+        gsap.from('.value-card', {
+            scrollTrigger: {
+                trigger: '#about',
+                start: "top 70%",
+            },
+            y: 100,
+            opacity: 0,
+            duration: 1,
+            stagger: 0.2,
+            ease: "power3.out"
+        });
+
+        // 區塊標題
+        gsap.from('.section-header', {
+            scrollTrigger: {
+                trigger: '#about',
+                start: "top 80%",
+            },
+            y: 50,
+            opacity: 0,
+            duration: 1,
+            ease: "power3.out"
+        });
+
+        // 4 欄位錯位視差效果
+        const parallaxCols = document.querySelectorAll('.parallax-col');
+        parallaxCols.forEach(col => {
+            const speed = col.getAttribute('data-speed');
+            gsap.to(col, {
+                scrollTrigger: {
+                    trigger: '#crews',
+                    start: "top bottom",
+                    end: "bottom top",
+                    scrub: 1
+                },
+                y: () => (window.innerHeight * (1 - speed)),
+                ease: "none"
+            });
+        });
+
+        // 揭示視覺區文字
+        gsap.to('.parallax-text', {
+            scrollTrigger: {
+                trigger: '#crews',
+                start: "top 60%"
+            },
+            y: 0,
+            duration: 1.2,
+            stagger: 0.1,
+            ease: "power4.out"
+        });
+
+        // 4. Anime.js 微互動
+        // 卡片內圖示漂浮效果
+        anime({
+            targets: '.value-card iconify-icon',
+            translateY: [-5, 5],
+            direction: 'alternate',
+            loop: true,
+            easing: 'easeInOutSine',
+            duration: 2000,
+            delay: anime.stagger(200)
+        });
+
+    </script>
+</body>
+</html>
